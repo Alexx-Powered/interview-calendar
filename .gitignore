@@ -1,0 +1,23 @@
+# An install can contain private notes, mappings and generated pages.
+# Only source files and explicitly packaged assets belong in this repository.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/AGENTS.md
+!/THIRD_PARTY.md
+!/*.py
+!/interviews.source.html
+!/启动面试记录.cmd
+!/assets/
+/assets/*
+!/assets/interviews*.js
+!/assets/interviews.css
+!/assets/interview-logo.ico
+!/assets/interview-logo.png
+!/assets/interview-template.md
+!/assets/vendor/
+!/tests/
+/tests/*
+!/tests/test_*.py
+**/__pycache__/

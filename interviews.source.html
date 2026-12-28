@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="plum">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从工作区 Markdown 查看面试日历，管理面试记录、复盘和项目描述。">
+  <title>面试记录 · 面试日历</title>
+  <script>
+    // 在首屏绘制前恢复偏好。禁用本地存储时使用默认梅紫。
+    try {
+      if (localStorage.getItem('interviews.theme') === 'brick') document.documentElement.dataset.theme = 'brick';
+    } catch {}
+  </script>
+  <link rel="icon" type="image/png" sizes="128x128" href="__INTERVIEW_FAVICON__">
+  <style>
+/* INTERVIEWS_STYLE */
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳转到内容</a>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <a class="brand" id="calendar-nav" href="#calendar">
+        <img class="brand-mark" src="__INTERVIEW_LOGO__" width="37" height="37" alt="">
+        <span>面试日历</span>
+      </a>
+      <nav class="main-nav" aria-label="面试记录导航">
+        <a id="records-nav" href="#records" aria-current="page">记录</a>
+        <a id="summary-nav" href="#summary">复盘汇总</a>
+        <a id="projects-nav" href="#projects">项目描述</a>
+      </nav>
+      <fieldset class="theme-switch" id="theme-switch">
+        <legend class="sr-only">主题颜色</legend>
+        <label title="梅紫主题">
+          <input class="sr-only" type="radio" name="theme" value="plum" checked>
+          <span>梅紫</span>
+        </label>
+        <label title="砖红主题">
+          <input class="sr-only" type="radio" name="theme" value="brick">
+          <span>砖红</span>
+        </label>
+      </fieldset>
+      <div class="topbar-actions">
+        <!-- QUIZ_LINK -->
+        <button type="button" class="button button-quiet storage-button" id="storage-open" aria-label="保存位置" title="Markdown 保存位置" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M3 10h18"/></svg>
+          <span>保存位置</span>
+        </button>
+        <a class="button button-primary" id="template-link" hidden><span class="icon icon-download" aria-hidden="true"></span>下载模板</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="frame app-main" id="main" tabindex="-1">
+    <section class="hero" id="page-hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <h1 id="page-title" tabindex="-1">面试记录</h1>
+        <p id="page-description">查看招聘要求、每轮面试、现场作答和复盘。</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="hero-orbit"></span>
+        <span class="hero-sheet hero-sheet-back"></span>
+        <span class="hero-sheet hero-sheet-front">
+          <span class="hero-sheet-line"></span><span class="hero-sheet-line"></span><span class="hero-sheet-line"></span>
+          <span class="hero-sheet-stamp"></span>
+        </span>
+      </div>
+    </section>
+
+    <div class="edit-entry-note" id="offline-edit-hint" hidden>
+      <span>用桌面快捷方式启动本机编辑版，网页保存会写回 Markdown。</span>
+      <a class="button button-outline" id="open-editable" href="http://127.0.0.1:8767/interviews.html">打开编辑版</a>
+    </div>
+
+    <div class="view-content" id="view-content">
+      <div class="records-view" id="records-view">
+        <dl class="metrics" id="interview-metrics" aria-label="面试统计">
+          <div class="metric">
+            <dt><span class="metric-icon" aria-hidden="true"><span class="icon icon-book"></span></span>面试记录</dt>
+            <dd id="total-records">—</dd>
+          </div>
+          <div class="metric">
+            <dt><span class="metric-icon" aria-hidden="true"><span class="icon icon-layers"></span></span>已面试轮次</dt>
+            <dd id="total-rounds">—</dd>
+          </div>
+          <div class="metric">
+            <dt><span class="metric-icon" aria-hidden="true"><span class="icon icon-clock"></span></span>面试总时长</dt>
+            <dd id="total-duration">—</dd>
+          </div>
+          <div class="metric">
+            <dt><span class="metric-icon" aria-hidden="true"><span class="icon icon-checklist"></span></span>待补缺项</dt>
+            <dd id="total-tasks">—</dd>
+          </div>
+        </dl>
+        <div class="workspace">
+          <aside class="record-panel surface" aria-labelledby="record-list-title">
+            <div class="panel-head">
+              <h2 id="record-list-title">记录列表</h2>
+              <span class="count-label" id="record-count" role="status"></span>
+            </div>
+            <div class="record-panel-actions" id="record-panel-actions" hidden>
+              <nav class="record-scope" aria-label="记录范围">
+                <a id="current-records" href="#records" aria-current="page">当前</a>
+                <a id="archived-records" href="#archive">已归档</a>
+              </nav>
+              <button class="button button-primary" type="button" id="create-record" hidden>新建记录</button>
+            </div>
+            <label class="search-field">
+              <span class="icon icon-search" aria-hidden="true"></span>
+              <span class="sr-only">搜索公司、岗位或题目</span>
+              <input id="record-search" type="search" placeholder="搜索公司、岗位或题目" autocomplete="off" spellcheck="false">
+            </label>
+            <ul class="record-list" id="record-list"></ul>
+            <p class="empty" id="list-empty" hidden></p>
+          </aside>
+          <div class="detail" id="record-detail"></div>
+        </div>
+      </div>
+
+      <div class="summary-view" id="summary-view" hidden></div>
+      <div class="projects-view" id="projects-view" hidden></div>
+      <div class="calendar-view" id="calendar-view" hidden>
+        <section class="calendar-board surface" aria-labelledby="calendar-month-title">
+          <div class="calendar-toolbar">
+            <h2 id="calendar-month-title" tabindex="-1" aria-live="polite"></h2>
+            <div class="calendar-controls" aria-label="切换月份" role="group">
+              <button class="button button-outline" type="button" id="calendar-prev">上月</button>
+              <button class="button button-outline" type="button" id="calendar-today">今天</button>
+              <button class="button button-outline" type="button" id="calendar-next">下月</button>
+            </div>
+          </div>
+          <div class="calendar-legend" role="group" aria-label="日历图例">
+            <span class="calendar-legend-label" aria-hidden="true">图例</span>
+            <ul class="calendar-legend-items" id="calendar-legend" role="list"></ul>
+          </div>
+          <div class="calendar-months" id="calendar-months"></div>
+          <template id="calendar-month-template">
+            <section class="calendar-month">
+              <h3></h3>
+              <table class="calendar-grid" role="table">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader" scope="col" abbr="星期日">周日</th>
+                    <th role="columnheader" scope="col" abbr="星期一">周一</th>
+                    <th role="columnheader" scope="col" abbr="星期二">周二</th>
+                    <th role="columnheader" scope="col" abbr="星期三">周三</th>
+                    <th role="columnheader" scope="col" abbr="星期四">周四</th>
+                    <th role="columnheader" scope="col" abbr="星期五">周五</th>
+                    <th role="columnheader" scope="col" abbr="星期六">周六</th>
+                  </tr>
+                </thead>
+                <tbody role="rowgroup"></tbody>
+              </table>
+            </section>
+          </template>
+        </section>
+        <div class="calendar-sidebar">
+          <section class="calendar-companies surface" aria-labelledby="calendar-companies-title">
+            <div class="section-head">
+              <h2 id="calendar-companies-title">公司名称</h2>
+              <button class="button button-outline" type="button" id="anonymize-companies" hidden>全部匿名</button>
+            </div>
+            <p id="calendar-companies-help">匿名后，所有页面和导出文件都使用公司代称。点击小眼睛可单独切换。</p>
+            <ul id="calendar-companies" role="list"></ul>
+            <p class="empty" id="calendar-companies-empty" hidden>还没有公司记录。</p>
+          </section>
+          <section class="calendar-agenda surface" aria-labelledby="calendar-agenda-title">
+            <div class="section-head">
+              <h2 id="calendar-agenda-title" tabindex="-1" aria-live="polite">两月安排</h2>
+              <button class="button button-quiet" type="button" id="calendar-all-days" hidden>显示两月</button>
+            </div>
+            <div id="calendar-agenda"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <noscript><p class="empty surface">启用 JavaScript 后即可查看 Markdown 记录。</p></noscript>
+    <footer class="page-footer">
+      <span>来源：<code id="page-source">面试记录/*.md</code></span>
+      <span>网页保存会更新 Markdown 和离线版。直接改 Markdown 后刷新编辑版即可看到。</span>
+    </footer>
+  </main>
+
+  <dialog class="record-editor storage-dialog" id="storage-dialog" aria-labelledby="storage-title">
+    <form id="storage-form">
+      <h2 id="storage-title">Markdown 保存位置</h2>
+      <div class="storage-fields">
+        <p>当前目录</p>
+        <code id="storage-current"></code>
+        <label for="storage-path">新目录</label>
+        <div class="storage-path-row">
+          <input id="storage-path" type="text" autocomplete="off" spellcheck="false" required placeholder="粘贴文件夹的完整路径">
+          <button type="button" class="button button-outline" id="storage-choose">浏览…</button>
+        </div>
+        <button type="button" class="button button-quiet" id="storage-default">填入默认位置</button>
+        <label class="check-line"><input id="storage-copy" type="checkbox">复制当前面试记录、项目、知识点和匿名设置到空目录</label>
+        <p>请选择专用文件夹。切换后将读取其中的 Markdown，并更新本机离线版。原目录保留，未勾选复制时只使用目标目录的资料和匿名设置。</p>
+        <p class="editor-error" id="storage-error" role="alert" hidden></p>
+      </div>
+      <div class="editor-actions">
+        <button type="button" class="button button-outline" id="storage-cancel">取消</button>
+        <button class="button button-primary" id="storage-save" type="submit">切换目录</button>
+      </div>
+    </form>
+  </dialog>
+  <template id="event-type-template">
+    <fieldset class="editor-event-switch">
+      <legend class="sr-only">事件类型</legend>
+      <label><input type="radio" name="事件类型" value="round" checked>面试轮次</label>
+      <label><input type="radio" name="事件类型" value="offer">Offer 事件</label>
+    </fieldset>
+  </template>
+  <dialog class="record-editor" id="record-editor" aria-labelledby="editor-title" aria-describedby="editor-help">
+    <form id="record-editor-form">
+      <h2 id="editor-title"></h2>
+      <p class="editor-help" id="editor-help" hidden></p>
+      <div class="editor-fields" id="editor-fields"></div>
+      <p class="editor-error" id="editor-error" role="alert" hidden></p>
+      <div class="editor-actions">
+        <button class="button button-outline" type="button" id="editor-cancel">取消</button>
+        <button class="button button-primary" type="submit" id="editor-save">保存到 Markdown</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="save-feedback" id="save-feedback" hidden>
+    <span id="save-feedback-message" role="status"></span>
+    <button class="button button-quiet" type="button" id="undo-removal" hidden>撤销</button>
+  </div>
+
+  <!-- MARKDOWN_RUNTIME -->
+  <!-- MERMAID_RUNTIME -->
+  <script type="application/json" id="interviews-data">__INTERVIEWS_JSON__</script>
+  <!-- INTERVIEWS_EDITOR_RUNTIME -->
+  <script>
+// INTERVIEW_EDITOR_SCRIPT
+  </script>
+  <script>
+// INTERVIEWS_SCRIPT
+  </script>
+</body>
+</html>
